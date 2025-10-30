@@ -1,0 +1,168 @@
+<%- include('partials/header', { title: product.title + ' - Shoply' }) %>
+
+<div class="max-w-7xl mx-auto">
+    <div class="grid md:grid-cols-2 gap-8">
+        <!-- Product Images -->
+        <div>
+            <div class="aspect-w-3 aspect-h-4 mb-4">
+                <img 
+                    src="<%= product.img %>" 
+                    alt="<%= product.title %>" 
+                    class="w-full h-full object-cover rounded-lg"
+                >
+            </div>
+            <% if (product.gallery && product.gallery.length) { %>
+                <div class="grid grid-cols-4 gap-2">
+                    <% product.gallery.forEach(image => { %>
+                        <button class="aspect-square rounded-md overflow-hidden">
+                            <img 
+                                src="<%= image %>" 
+                                alt="Product gallery image" 
+                                class="w-full h-full object-cover"
+                            >
+                        </button>
+                    <% }) %>
+                </div>
+            <% } %>
+        </div>
+
+        <!-- Product Details -->
+        <div>
+            <h1 class="text-3xl font-bold mb-2"><%= product.title %></h1>
+            <div class="text-2xl font-semibold mb-4">$<%= product.price.toFixed(2) %></div>
+            
+            <% if (product.description) { %>
+                <div class="prose prose-sm mb-6">
+                    <%- product.description %>
+                </div>
+            <% } %>
+
+            <!-- Stock Status -->
+            <div class="mb-6">
+                <% if (product.inStock) { %>
+                    <span class="text-green-600 flex items-center">
+                        <svg class="w-5 h-5 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path>
+                        </svg>
+                        In Stock
+                    </span>
+                <% } else { %>
+                    <span class="text-red-600 flex items-center">
+                        <svg class="w-5 h-5 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
+                        </svg>
+                        Out of Stock
+                    </span>
+                <% } %>
+            </div>
+
+            <!-- Add to Cart -->
+            <div class="space-y-4">
+                <div class="flex items-center gap-4">
+                    <label for="quantity" class="text-sm font-medium text-gray-700">Quantity</label>
+                    <select 
+                        id="quantity" 
+                        class="w-20 px-3 py-2 border rounded-md focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500"
+                    >
+                        <% for(let i = 1; i <= 10; i++) { %>
+                            <option value="<%= i %>"><%= i %></option>
+                        <% } %>
+                    </select>
+                </div>
+
+                <button 
+                    onclick="addToCart('<%= product._id %>')"
+                    class="w-full bg-indigo-600 text-white px-6 py-3 rounded-md hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500"
+                    <%= !product.inStock ? 'disabled' : '' %>
+                >
+                    <%= product.inStock ? 'Add to Cart' : 'Out of Stock' %>
+                </button>
+            </div>
+
+            <!-- Product Features -->
+            <% if (product.features && product.features.length) { %>
+                <div class="mt-8">
+                    <h3 class="text-lg font-medium mb-4">Key Features</h3>
+                    <ul class="list-disc list-inside space-y-2 text-gray-600">
+                        <% product.features.forEach(feature => { %>
+                            <li><%= feature %></li>
+                        <% }) %>
+                    </ul>
+                </div>
+            <% } %>
+
+            <!-- Additional Info -->
+            <div class="mt-8 border-t pt-8">
+                <div class="grid grid-cols-2 gap-4 text-sm">
+                    <% if (product.sku) { %>
+                        <div>
+                            <span class="text-gray-600">SKU:</span>
+                            <span class="ml-2 font-medium"><%= product.sku %></span>
+                        </div>
+                    <% } %>
+                    <% if (product.category) { %>
+                        <div>
+                            <span class="text-gray-600">Category:</span>
+                            <a href="/products?category=<%= product.category.slug %>" class="ml-2 text-indigo-600 hover:text-indigo-500">
+                                <%= product.category.name %>
+                            </a>
+                        </div>
+                    <% } %>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Related Products -->
+    <% if (relatedProducts && relatedProducts.length) { %>
+        <section class="mt-16">
+            <h2 class="text-2xl font-semibold mb-6">You May Also Like</h2>
+            <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
+                <% relatedProducts.forEach(related => { %>
+                    <div class="bg-white rounded-lg shadow-sm overflow-hidden">
+                        <img 
+                            src="<%= related.img %>" 
+                            alt="<%= related.title %>" 
+                            class="w-full h-48 object-cover"
+                        >
+                        <div class="p-4">
+                            <h3 class="font-medium mb-2"><%= related.title %></h3>
+                            <div class="flex justify-between items-center">
+                                <span class="text-lg font-semibold">$<%= related.price.toFixed(2) %></span>
+                                <a 
+                                    href="/products/<%= related._id %>" 
+                                    class="text-indigo-600 hover:text-indigo-700"
+                                >
+                                    View Details
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+                <% }) %>
+            </div>
+        </section>
+    <% } %>
+</div>
+
+<script>
+async function addToCart(productId) {
+    const quantity = parseInt(document.getElementById('quantity').value);
+    try {
+        const res = await fetch('/api/cart', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ productId, quantity })
+        });
+        
+        if (!res.ok) throw new Error('Failed to add to cart');
+        
+        // Show success message
+        alert('Product added to cart!');
+    } catch (error) {
+        console.error('Error:', error);
+        alert('Failed to add product to cart');
+    }
+}
+</script>
+
+<%- include('partials/footer') %>

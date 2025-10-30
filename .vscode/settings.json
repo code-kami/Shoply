@@ -1,0 +1,4 @@
+{
+  // Prevent VS Code from trying to download JSON schemas (avoids schemastore network errors)
+  "json.schemaDownload.enable": false
+}
